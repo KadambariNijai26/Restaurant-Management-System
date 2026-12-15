@@ -30,20 +30,23 @@ class Restaurant {
     String restaurantName;
     String ownerName;
     String foodType;
+    String location;
 
     HashMap<String, Double> foodMenu = new HashMap<>();
 
     boolean offerAvailable;
+    String offerFoodName;
     int offerQuantity;
     double offerDiscount;
 
     Restaurant(int restaurantId, String restaurantName,
-               String ownerName, String foodType) {
+               String ownerName, String foodType, String location) {
 
         this.restaurantId = restaurantId;
         this.restaurantName = restaurantName;
         this.ownerName = ownerName;
         this.foodType = foodType;
+        this.location = location;
     }
 
     void display() {
@@ -51,6 +54,7 @@ class Restaurant {
         System.out.println("Restaurant Name: " + restaurantName);
         System.out.println("Owner Name: " + ownerName);
         System.out.println("Food Type: " + foodType);
+        System.out.println("Location: " + location);
         System.out.println("------------------------");
     }
 
@@ -102,14 +106,17 @@ public class RestaurantManagementSystem {
         System.out.print("Enter Food Type: ");
         String food = sc.nextLine();
 
-        Restaurant r = new Restaurant(id, name, owner, food);
+        System.out.print("Enter Restaurant Location (City/Area): ");
+        String location = sc.nextLine();
+
+        Restaurant r = new Restaurant(id, name, owner, food, location);
 
         restaurants.put(id, r);
 
         System.out.println("Restaurant Added Successfully!");
     }
 
-    
+    // Display All Restaurants
     static void displayRestaurants() {
 
         if (restaurants.isEmpty()) {
@@ -124,7 +131,7 @@ public class RestaurantManagementSystem {
         }
     }
 
-    // Searching a Restaurant
+    // Search Restaurant By ID
     static Restaurant searchRestaurant()
             throws RestaurantNotFoundException {
 
@@ -142,34 +149,7 @@ public class RestaurantManagementSystem {
         return r;
     }
 
- 
-    static void updateRestaurant()
-            throws RestaurantNotFoundException {
-
-        System.out.print("Enter Restaurant ID: ");
-        int id = sc.nextInt();
-        sc.nextLine();
-
-        if (!restaurants.containsKey(id)) {
-            throw new RestaurantNotFoundException(
-                    "Restaurant Not Found!");
-        }
-
-        Restaurant r = restaurants.get(id);
-
-        System.out.print("Enter New Restaurant Name: ");
-        r.restaurantName = sc.nextLine();
-
-        System.out.print("Enter New Owner Name: ");
-        r.ownerName = sc.nextLine();
-
-        System.out.print("Enter New Food Type: ");
-        r.foodType = sc.nextLine();
-
-        System.out.println("Restaurant Updated Successfully!");
-    }
-
-    
+    // Delete Restaurant
     static void deleteRestaurant()
             throws RestaurantNotFoundException {
 
@@ -186,19 +166,19 @@ public class RestaurantManagementSystem {
         System.out.println("Restaurant Deleted Successfully!");
     }
 
-    
+    // Search By Food Type
     static void searchByFoodType() {
 
         sc.nextLine();
 
         System.out.print("Enter Food Type: ");
-        String food = sc.nextLine();
+        String food = sc.nextLine().trim();
 
         boolean found = false;
 
         for (Restaurant r : restaurants.values()) {
 
-            if (r.foodType.equalsIgnoreCase(food)) {
+            if (r.foodType.trim().equalsIgnoreCase(food)) {
                 r.display();
                 found = true;
             }
@@ -209,7 +189,30 @@ public class RestaurantManagementSystem {
         }
     }
 
-   
+    // Search Restaurants By Location
+    static void searchByLocation() {
+
+        sc.nextLine();
+
+        System.out.print("Enter Location (City/Area): ");
+        String searchLocation = sc.nextLine().trim();
+
+        boolean found = false;
+
+        for (Restaurant r : restaurants.values()) {
+
+            if (r.location.trim().equalsIgnoreCase(searchLocation)) {
+                r.display();
+                found = true;
+            }
+        }
+
+        if (!found) {
+            System.out.println("No Restaurants Found In This Location!");
+        }
+    }
+
+    // Add Food
     static void addFood()
             throws RestaurantNotFoundException,
                    InvalidPriceException {
@@ -265,12 +268,13 @@ public class RestaurantManagementSystem {
         r.displayFood();
     }
 
-   
+    // Add Restaurant Offers For Particular Food
     static void addOffers()
             throws RestaurantNotFoundException {
 
         System.out.print("Enter Restaurant ID: ");
         int id = sc.nextInt();
+        sc.nextLine();
 
         if (!restaurants.containsKey(id)) {
             throw new RestaurantNotFoundException(
@@ -280,22 +284,53 @@ public class RestaurantManagementSystem {
         Restaurant r = restaurants.get(id);
 
         System.out.print("Is Offer Available? (yes/no): ");
-        String choice = sc.next();
+        String choice = sc.nextLine();
 
         if (choice.equalsIgnoreCase("yes")) {
 
+            if (r.foodMenu.isEmpty()) {
+                System.out.println("No Food Available In Menu!");
+                return;
+            }
+
+            r.displayFood();
+
+            System.out.print("Enter Food Name For Offer: ");
+            String foodName = sc.nextLine().trim();
+
+            String actualFoodName = null;
+
+            // Check food name without case sensitivity
+            for (String food : r.foodMenu.keySet()) {
+
+                if (food.equalsIgnoreCase(foodName)) {
+                    actualFoodName = food;
+                    break;
+                }
+            }
+
+            if (actualFoodName == null) {
+                System.out.println("Food Not Available In Menu!");
+                return;
+            }
+
             System.out.print("Enter Minimum Food Quantity: ");
-            r.offerQuantity = sc.nextInt();
+            int quantity = sc.nextInt();
 
             System.out.print("Enter Discount Amount: ");
-            r.offerDiscount = sc.nextDouble();
+            double discount = sc.nextDouble();
 
-            if (r.offerQuantity <= 0 || r.offerDiscount <= 0) {
+            if (quantity <= 0 || discount <= 0) {
+
                 r.offerAvailable = false;
+
                 throw new IllegalArgumentException(
                         "Invalid Offer Details!");
             }
 
+            r.offerFoodName = actualFoodName;
+            r.offerQuantity = quantity;
+            r.offerDiscount = discount;
             r.offerAvailable = true;
 
             System.out.println("Offer Added Successfully!");
@@ -303,12 +338,13 @@ public class RestaurantManagementSystem {
         } else {
 
             r.offerAvailable = false;
+            r.offerFoodName = null;
 
             System.out.println("No Offer Available!");
         }
     }
 
-   
+    // Display Available Offers
     static void displayOffers() {
 
         System.out.println("Available Restaurant Offers:");
@@ -319,11 +355,15 @@ public class RestaurantManagementSystem {
 
             if (r.offerAvailable) {
 
+                System.out.println("------------------------");
                 System.out.println("Restaurant: " +
                         r.restaurantName);
 
+                System.out.println("Food Name: " +
+                        r.offerFoodName);
+
                 System.out.println("Buy " +
-                        r.offerQuantity + " or more food items");
+                        r.offerQuantity + " or more items");
 
                 System.out.println("Get Rs. " +
                         r.offerDiscount + " Discount");
@@ -363,9 +403,20 @@ public class RestaurantManagementSystem {
         sc.nextLine();
 
         System.out.print("Enter Food Name: ");
-        String food = sc.nextLine();
+        String food = sc.nextLine().trim();
 
-        if (!r.foodMenu.containsKey(food)) {
+        String actualFoodName = null;
+
+        // Find food name without case sensitivity
+        for (String item : r.foodMenu.keySet()) {
+
+            if (item.equalsIgnoreCase(food)) {
+                actualFoodName = item;
+                break;
+            }
+        }
+
+        if (actualFoodName == null) {
             System.out.println("Food Not Available!");
             return;
         }
@@ -378,22 +429,26 @@ public class RestaurantManagementSystem {
                     "Quantity Must Be Greater Than Zero!");
         }
 
-        double price = r.foodMenu.get(food);
+        double price = r.foodMenu.get(actualFoodName);
 
         double totalBill = price * quantity;
 
-        System.out.println("Food Name: " + food);
+        System.out.println("Food Name: " + actualFoodName);
         System.out.println("Food Price: " + price);
         System.out.println("Quantity: " + quantity);
         System.out.println("Total Bill: Rs. " + totalBill);
 
-        // Apply Offer
+        // Apply Offer Only For Particular Food
         if (r.offerAvailable &&
+                actualFoodName.equalsIgnoreCase(r.offerFoodName) &&
                 quantity >= r.offerQuantity) {
 
-            System.out.println("Offer Available!");
+            System.out.println("Offer Available For " +
+                    r.offerFoodName);
 
-            System.out.print("Do You Want To Apply Offer? (yes/no): ");
+            System.out.print(
+                    "Do You Want To Apply Offer? (yes/no): ");
+
             String offerChoice = sc.next();
 
             if (offerChoice.equalsIgnoreCase("yes")) {
@@ -407,9 +462,10 @@ public class RestaurantManagementSystem {
                 System.out.println("Discount Applied: Rs. " +
                         r.offerDiscount);
             }
+
         } else {
 
-            System.out.println("No Offers Applicable!");
+            System.out.println("No Offers Applicable For This Food!");
         }
 
         System.out.println("Final Total Bill: Rs. " + totalBill);
@@ -417,7 +473,7 @@ public class RestaurantManagementSystem {
         System.out.println("Order Placed Successfully!");
     }
 
-    
+    // Cancel Order
     static void cancelOrder() {
 
         System.out.print("Are You Sure You Want To Cancel Order? ");
@@ -433,7 +489,7 @@ public class RestaurantManagementSystem {
         }
     }
 
-    
+    // Main Method
     public static void main(String[] args) {
 
         int choice = 0;
@@ -442,14 +498,15 @@ public class RestaurantManagementSystem {
 
             try {
 
-                System.out.println("\n===== RESTAURANT MANAGEMENT SYSTEM =====");
+                System.out.println(
+                        "\n===== RESTAURANT MANAGEMENT SYSTEM =====");
 
                 System.out.println("1. Add Restaurant");
                 System.out.println("2. Display All Restaurants");
                 System.out.println("3. Search Restaurant");
-                System.out.println("4. Update Restaurant");
-                System.out.println("5. Delete Restaurant");
-                System.out.println("6. Search By Food Type");
+                System.out.println("4. Delete Restaurant");
+                System.out.println("5. Search By Food Type");
+                System.out.println("6. Search By Location");
                 System.out.println("7. Add Food Available");
                 System.out.println("8. Display Available Food");
                 System.out.println("9. Add Restaurant Offers");
@@ -476,15 +533,15 @@ public class RestaurantManagementSystem {
                     break;
 
                 case 4:
-                    updateRestaurant();
-                    break;
-
-                case 5:
                     deleteRestaurant();
                     break;
 
-                case 6:
+                case 5:
                     searchByFoodType();
+                    break;
+
+                case 6:
+                    searchByLocation();
                     break;
 
                 case 7:
